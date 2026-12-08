@@ -1,10 +1,10 @@
 # Linear probe run for the Carbon transformer, hooked via TransformerLens
 # Flow: extract mean-pooled activations -> encode labels -> train/test split
 #       -> train a linear probe -> evaluate and save
-
-from dataset.Enzyme.ProteinDatasetAutoreg import ProteinDataset
-
 import sys
+print(sys.executable)
+from dataset import SwissProtDataset, ProteinDataset
+
 import os
 
 import torch
@@ -12,7 +12,6 @@ from torch.utils.data import DataLoader, Subset
 import torch.nn.functional as F
 
 from transformers import AutoTokenizer, AutoModelForCausalLM
-
 from transformer_lens.model_bridge import TransformerBridge
 
 import numpy as np
