@@ -33,7 +33,7 @@ SEQ_LENGTH = 2000
 MASKING_RATIO = 0.75
 BATCH_SIZE = 128
 
-SUBSET_SIZE = BATCH_SIZE * 100  # Number of training examples in the subset
+SUBSET_SIZE = BATCH_SIZE * 10  # Number of training examples in the subset
 print(f"Sample size: {SUBSET_SIZE}")
 
 

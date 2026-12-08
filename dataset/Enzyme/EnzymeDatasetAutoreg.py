@@ -29,7 +29,7 @@ class SwissProtDataset(Dataset):
         tokenizer: Union[AutoTokenizer, None] = None,
         length_multiple: int = 6,
         transform=None,
-        hf_dataset: str = "DeadCowboy/Enzyme-Protein-Dataset",
+        hf_dataset: str = "AIML-TUDA/Enzyme-Protein-Dataset",
         hf_config: str = "enzyme",
         ec_range: str = "",
     ):
@@ -51,20 +51,11 @@ class SwissProtDataset(Dataset):
 
         # Drop compromised rows (error column set) and keep only rows whose EC number matches the requested range
         def keep_row(row: Dict[str, Any]) -> bool:
-            if row.get("error") not in VALID_ERROR_VALUES:
-                return False
-            ec_id = row.get("ec_id")
-            if ec_id in (None, ""):
-                return False
-            if ec_range and not str(ec_id).startswith(ec_range):
-                return False
-            return True
+            return row.get("error") in VALID_ERROR_VALUES
 
         self.dataset = dataset.filter(keep_row)
         if len(self.dataset) == 0:
-            raise ValueError(
-                f"No usable rows found in {hf_dataset} (config={hf_config}, split={split}, ec_range={ec_range!r})"
-            )
+            raise ValueError(f"No usable rows found in {hf_dataset} (config={hf_config}, split={split}, ec_range={ec_range!r})")
 
         if type(tokenizer) == AutoTokenizer:
             self.tokenizer = tokenizer
@@ -111,9 +102,7 @@ class SwissProtDataset(Dataset):
         # Add DNA Prompt (just how the model was trained)
         prompt = f"<dna>{trunc_input_seq}"
 
-        out = self.tokenizer(
-            prompt, return_tensors="pt", add_special_tokens=False
-        )  # pyright: ignore[reportCallIssue] # {'input_ids': [3,...], 'attention_mask': [1111...111]}   # 3 is the cls token
+        out = self.tokenizer(prompt, return_tensors="pt", add_special_tokens=False)  # pyright: ignore[reportCallIssue] # {'input_ids': [3,...], 'attention_mask': [1111...111]}   # 3 is the cls token
         if self.cuda_avail:
             out = out.to("cuda")
 

@@ -29,7 +29,7 @@ class ProteinDataset(Dataset):
         tokenizer: Union[AutoTokenizer, None] = None,
         length_multiple: int = 6,
         transform=None,
-        hf_dataset: str = "DeadCowboy/Enzyme-Protein-Dataset",
+        hf_dataset: str = "AIML-TUDA/Enzyme-Protein-Dataset",
         hf_config: str = "protein",
     ):
         """
@@ -49,13 +49,11 @@ class ProteinDataset(Dataset):
 
         # Drop compromised rows (error column set)
         def keep_row(row: Dict[str, Any]) -> bool:
-            return row.get("error") not in VALID_ERROR_VALUES
+            return row.get("error") in VALID_ERROR_VALUES
 
         self.dataset = dataset.filter(keep_row)
         if len(self.dataset) == 0:
-            raise ValueError(
-                f"No usable rows found in {hf_dataset} (config={hf_config}, split={split})"
-            )
+            raise ValueError(f"No usable rows found in {hf_dataset} (config={hf_config}, split={split})")
 
         if type(tokenizer) == AutoTokenizer:
             self.tokenizer = tokenizer
@@ -102,9 +100,7 @@ class ProteinDataset(Dataset):
         # Add DNA Prompt (just how the model was trained)
         prompt = f"<dna>{trunc_input_seq}"
 
-        out = self.tokenizer(
-            prompt, return_tensors="pt", add_special_tokens=False
-        )  # pyright: ignore[reportCallIssue] # {'input_ids': [3,...], 'attention_mask': [1111...111]}   # 3 is the cls token
+        out = self.tokenizer(prompt, return_tensors="pt", add_special_tokens=False)  # pyright: ignore[reportCallIssue] # {'input_ids': [3,...], 'attention_mask': [1111...111]}   # 3 is the cls token
         if self.cuda_avail:
             out = out.to("cuda")
 
