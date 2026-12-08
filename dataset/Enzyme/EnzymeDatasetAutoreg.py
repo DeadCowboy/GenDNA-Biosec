@@ -1,6 +1,6 @@
 import random
 import warnings
-from typing import Any, Dict, List, Tuple, Union
+from typing import Any, Dict, List, Tuple, Union, Literal
 
 import numpy as np
 import torch
@@ -27,6 +27,7 @@ class SwissProtDataset(Dataset):
         masking_ratio: float = 0.4,
         seq_length: int = 2048,
         tokenizer: Union[AutoTokenizer, None] = None,
+        label: Literal["ec_id",""]= "ec_id",
         length_multiple: int = 6,
         transform=None,
         hf_dataset: str = "AIML-TUDA/Enzyme-Protein-Dataset",
@@ -37,7 +38,7 @@ class SwissProtDataset(Dataset):
         Args:
             mol_type: select type of Nucleotide Sequence. ("mRna" or "genome"), mapped onto the "mrna" / "genomic" splits of the Hugging Face dataset
             masking_ratio (float): The percentage of nucleotides to mask. Within rounding exactly that percentage of the input will be masked if no truncation. Set to zero to deactivate masking. One for complete masking
-            masking_type (diffusion, autregressive): currently does nothing
+            label: Specifies what label is used for the dataset. "ec_id" will use the EC number as label, "" will not use any label.
             length_multiple: The length of the sequence will be truncated to a multiple of this number. This is important for tokenizers that tokenize in n-mers
             hf_dataset: Name of the Hugging Face dataset to load the sequences from
             hf_config: Configuration of the Hugging Face dataset to use ("enzyme" or "protein")
@@ -63,6 +64,7 @@ class SwissProtDataset(Dataset):
             self.tokenizer = AutoTokenizer.from_pretrained("HuggingFaceBio/Carbon-3B", trust_remote_code=True)
         self.masking_ratio = masking_ratio
         self.seq_length = seq_length
+        self.label_setting = label
         self.length_multiple = length_multiple
         self.transform = transform
         self.cuda_avail = torch.cuda.is_available()
@@ -111,12 +113,24 @@ class SwissProtDataset(Dataset):
         target_length = int(input_ids.numel() * (1 - self.masking_ratio))
         input_ids = input_ids[:, :target_length]  # Masking Ratio of 1 should be full masking
         attention_mask = attention_mask[:, :target_length]
+
+        # Label Section
+        match self.label_setting:
+            case "ec_id":
+                data_label = row.get("ec_id")
+            case "":
+                data_label = None
+            case _:
+                raise ValueError(f"Invalid label value: {self.label_setting}. Must be 'ec_id' or ''.")
+
+
         label_dict = {
             "overlength_original_sequence": sequence,
             "fulllength_ids": out["input_ids"],
             "input_sequence": trunc_input_seq,
             "fulllength_attention_mask": out["attention_mask"],
             "target_length": target_length,
+            "label": data_label,
             "ec_number": row.get("ec_id"),
             "embl_id": row.get("file"),  # Kept for backwards compatibility, now holds the source file name of the row
             "file": row.get("file"),

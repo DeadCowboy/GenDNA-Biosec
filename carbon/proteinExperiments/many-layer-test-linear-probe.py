@@ -96,12 +96,20 @@ bridge = TransformerBridge.boot_transformers(
 bridge.eval()
 
 
-# Loading Dataset
-dataset = SwissProtDataset(masking_ratio=MASKING_RATIO, seq_length=SEQ_LENGTH, length_multiple=6, ec_range="")
+# Loading EnzymeDataset
+enzymeDataset = SwissProtDataset(masking_ratio=MASKING_RATIO, seq_length=SEQ_LENGTH, length_multiple=6, ec_range="")
 
-indices = torch.randperm(len(dataset))[:SUBSET_SIZE].tolist()
-subset = Subset(dataset, indices)
-dataloader = DataLoader(subset, shuffle=False, batch_size=BATCH_SIZE, collate_fn=dataset.collate_fn)
+indices = torch.randperm(len(enzymeDataset))[:SUBSET_SIZE].tolist()
+subset = Subset(enzymeDataset, indices)
+enzymeDataloader = DataLoader(subset, shuffle=False, batch_size=BATCH_SIZE, collate_fn=enzymeDataset.collate_fn)
+
+# Now ProteinDataset
+proteinDataset = ProteinDataset(masking_ratio=MASKING_RATIO, seq_length=SEQ_LENGTH, length_multiple=6)
+
+indices = torch.randperm(len(proteinDataset))[:SUBSET_SIZE].tolist()
+subset = Subset(proteinDataset, indices)
+proteinDataloader = DataLoader(subset, shuffle=False, batch_size=BATCH_SIZE, collate_fn=proteinDataset.collate_fn)
+
 
 
 # ---------------------------------------------------------------------------
@@ -116,7 +124,7 @@ for layer_idx, layer in enumerate(LAYERS_TO_TEST):
     features_list = []  # one [batch, d_model] tensor per batch
     labels_raw = []  # raw label strings, e.g. EC class
 
-    for input_ids, attention_mask, label_dict in tqdm(dataloader, desc="Processing batches"):
+    for input_ids, attention_mask, label_dict in tqdm(enzymeDataloader, desc="Processing batches"):
         input_ids = input_ids.to(device)
         if isinstance(attention_mask, torch.Tensor):
             attention_mask = attention_mask.to(device)
